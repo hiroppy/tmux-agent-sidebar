@@ -49,6 +49,8 @@ pub struct AppState {
     /// remove feedback. Cleared by `take_flash` once the deadline passes.
     pub flash: Option<(String, Instant)>,
     pub spinner_frame: usize,
+    /// Advance the running dot's color on animation ticks when enabled.
+    pub pulse_enabled: bool,
     /// Frame-scoped render output (pane_row_targets, line_to_row,
     /// repo_button_col, hyperlink_overlays). Rewritten every frame by
     /// the UI layer; consumed by mouse/keyboard handlers before the
@@ -144,6 +146,7 @@ impl AppState {
             focus_state: FocusState::new(),
             flash: None,
             spinner_frame: 0,
+            pulse_enabled: true,
             layout: FrameLayout::default(),
             activity: ActivityState::new(),
             tmux_pane,

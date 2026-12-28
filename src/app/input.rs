@@ -20,6 +20,8 @@ pub(super) fn handle_event(
 ) -> bool {
     match ev {
         Event::Key(key) => handle_key_event(key, state, git_tab_active),
+        // Don't wait for an animation tick to repaint an idle, resized pane.
+        Event::Resize(..) => true,
         Event::Mouse(mouse) => {
             let term_height = terminal.size().map(|s| s.height).unwrap_or(0);
             let bottom_h = state.bottom_panel_height;
@@ -44,7 +46,8 @@ pub(super) fn handle_event(
                 MouseEventKind::ScrollUp => {
                     state.handle_mouse_scroll(mouse.row, term_height, bottom_h, -3);
                 }
-                _ => {}
+                // Mouse motion and button release don't change the sidebar.
+                _ => return false,
             }
             true
         }

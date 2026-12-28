@@ -46,6 +46,16 @@ pub fn pet_enabled_from_options(opts: &HashMap<String, String>) -> bool {
         .unwrap_or(false)
 }
 
+/// Keep the running indicator steady only when explicitly requested.
+pub fn pulse_enabled_from_options(opts: &HashMap<String, String>) -> bool {
+    !opts.get(tmux::SIDEBAR_PULSE).is_some_and(|value| {
+        matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "off" | "false" | "0" | "no"
+        )
+    })
+}
+
 pub fn pet_enabled_from_tmux() -> bool {
     let opts = crate::tmux::get_all_global_options();
     pet_enabled_from_options(&opts)
@@ -132,6 +142,24 @@ mod tests {
     fn bottom_height_falls_back_on_empty_value() {
         let opts = opts_with(tmux::SIDEBAR_BOTTOM_HEIGHT, "");
         assert_eq!(bottom_panel_height_from_options(&opts), BOTTOM_PANEL_HEIGHT);
+    }
+
+    /// Missing or invalid values must preserve the existing animation default.
+    #[test]
+    fn pulse_only_stops_for_explicit_off_values() {
+        assert!(pulse_enabled_from_options(&HashMap::new()));
+        for value in ["on", "true", "1", "", "unknown"] {
+            assert!(pulse_enabled_from_options(&opts_with(
+                tmux::SIDEBAR_PULSE,
+                value
+            )));
+        }
+        for value in ["off", " OFF ", "false", "0", "no"] {
+            assert!(!pulse_enabled_from_options(&opts_with(
+                tmux::SIDEBAR_PULSE,
+                value
+            )));
+        }
     }
 
     #[test]
