@@ -75,13 +75,17 @@ pub fn run(
         }
 
         if last_spinner.elapsed() >= spinner_interval {
-            state.spinner_frame = (state.spinner_frame + 1) % SPINNER_PULSE.len();
-            if state.pet_enabled {
+            // Advance the deadline even when idle, or poll() will spin at zero timeout.
+            last_spinner = std::time::Instant::now();
+            if state.pulse_enabled && state.running_count() > 0 {
+                state.spinner_frame = (state.spinner_frame + 1) % SPINNER_PULSE.len();
+                needs_redraw = true;
+            }
+            if state.pet_enabled && state.bottom_panel_height > 0 {
                 let term_width = terminal.size().map(|s| s.width).unwrap_or(60);
                 state.tick_pet(term_width);
+                needs_redraw = true;
             }
-            last_spinner = std::time::Instant::now();
-            needs_redraw = true;
         }
 
         let sigusr1 = needs_refresh.swap(false, Ordering::Relaxed);
@@ -112,8 +116,9 @@ pub fn run(
 
         if let Ok(names) = session_rx.try_recv() {
             state.sessions.names = names;
+            // The next refresh applies these names to the rows. Drawing now would
+            // only repeat the previous frame.
             state.sessions.dirty = true;
-            needs_redraw = true;
         }
 
         if let Ok(notice) = version_rx.try_recv() {
